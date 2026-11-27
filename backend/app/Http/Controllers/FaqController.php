@@ -9,6 +9,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Faq;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class FaqController extends Controller
 {
@@ -39,10 +40,10 @@ class FaqController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            Log::error('FAQ index failed', ['error' => $e->getMessage()]);
             // A2: Database Failure
             return response()->json([
                 'message' => 'Unable to retrieve FAQ list',
-                'error'   => $e->getMessage(),
             ], 500);
         }
     }
@@ -63,9 +64,9 @@ class FaqController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            Log::error('FAQ adminIndex failed', ['error' => $e->getMessage()]);
             return response()->json([
                 'message' => 'Unable to retrieve FAQ list',
-                'error'   => $e->getMessage(),
             ], 500);
         }
     }
@@ -77,7 +78,7 @@ class FaqController extends Controller
     public function show($id)
     {
         try {
-            $faq = Faq::find($id);
+            $faq = Faq::where('status', 'published')->find($id);
 
             // A1: FAQ Not Found
             if (!$faq) {
@@ -95,10 +96,10 @@ class FaqController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            Log::error('FAQ show failed', ['faq_id' => $id, 'error' => $e->getMessage()]);
             // A2: Database Failure
             return response()->json([
                 'message' => 'Unable to retrieve FAQ details',
-                'error'   => $e->getMessage(),
             ], 500);
         }
     }
@@ -109,12 +110,18 @@ class FaqController extends Controller
     // ──────────────────────────────────────────────────────────
     public function search(Request $request)
     {
-        $keyword = trim($request->get('q', ''));
+        $keyword = trim((string) $request->get('q', ''));
 
         // A2: Empty Search Input
         if (empty($keyword)) {
             return response()->json([
                 'message' => 'Search field cannot be empty',
+            ], 422);
+        }
+
+        if (mb_strlen($keyword) > 200) {
+            return response()->json([
+                'message' => 'Search query is too long',
             ], 422);
         }
 
@@ -147,9 +154,9 @@ class FaqController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            Log::error('FAQ search failed', ['error' => $e->getMessage()]);
             return response()->json([
                 'message' => 'Unable to process search request',
-                'error'   => $e->getMessage(),
             ], 500);
         }
     }
@@ -160,25 +167,25 @@ class FaqController extends Controller
     // ──────────────────────────────────────────────────────────
     public function store(Request $request)
     {
-        $request->validate([
-            'question_eng'   => 'required|string',
+        $validated = $request->validate([
+            'question_eng'   => 'required|string|max:255',
             'answer_eng'     => 'required|string',
-            'question_malay' => 'required|string',
-            'answer_malay'   => 'required|string',
-            'keywords'       => 'nullable|string',
-            'category'       => 'nullable|string',
+            'question_malay' => 'nullable|string|max:255',
+            'answer_malay'   => 'nullable|string',
+            'keywords'       => 'nullable|string|max:255',
+            'category'       => 'nullable|string|max:100',
             'status'         => 'nullable|in:published,draft',
         ]);
 
         try {
             $faq = Faq::create([
-                'question_eng'   => $request->question_eng,
-                'answer_eng'     => $request->answer_eng,
-                'question_malay' => $request->question_malay,
-                'answer_malay'   => $request->answer_malay,
-                'keywords'       => $request->keywords,
-                'category'       => $request->category ?? 'General',
-                'status'         => $request->status ?? 'published',
+                'question_eng'   => $validated['question_eng'],
+                'answer_eng'     => $validated['answer_eng'],
+                'question_malay' => $validated['question_malay'] ?? null,
+                'answer_malay'   => $validated['answer_malay'] ?? null,
+                'keywords'       => $validated['keywords'] ?? null,
+                'category'       => $validated['category'] ?? 'General',
+                'status'         => $validated['status'] ?? 'published',
                 'views'          => 0,
             ]);
 
@@ -188,10 +195,10 @@ class FaqController extends Controller
             ], 201);
 
         } catch (\Exception $e) {
+            Log::error('FAQ store failed', ['error' => $e->getMessage()]);
             // A4: Database Failure
             return response()->json([
                 'message' => 'Unable to process FAQ request',
-                'error'   => $e->getMessage(),
             ], 500);
         }
     }
@@ -202,6 +209,16 @@ class FaqController extends Controller
     // ──────────────────────────────────────────────────────────
     public function update(Request $request, $id)
     {
+        $validated = $request->validate([
+            'question_eng'   => 'sometimes|required|string|max:255',
+            'answer_eng'     => 'sometimes|required|string',
+            'question_malay' => 'nullable|string|max:255',
+            'answer_malay'   => 'nullable|string',
+            'keywords'       => 'nullable|string|max:255',
+            'category'       => 'nullable|string|max:100',
+            'status'         => 'sometimes|in:published,draft',
+        ]);
+
         try {
             $faq = Faq::find($id);
 
@@ -211,15 +228,7 @@ class FaqController extends Controller
                 ], 404);
             }
 
-            $faq->update($request->only([
-                'question_eng',
-                'answer_eng',
-                'question_malay',
-                'answer_malay',
-                'keywords',
-                'category',
-                'status',
-            ]));
+            $faq->update($validated);
 
             return response()->json([
                 'message' => 'FAQ updated successfully',
@@ -227,10 +236,10 @@ class FaqController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            Log::error('FAQ update failed', ['faq_id' => $id, 'error' => $e->getMessage()]);
             // A4: Database Failure
             return response()->json([
                 'message' => 'Unable to process FAQ request',
-                'error'   => $e->getMessage(),
             ], 500);
         }
     }
@@ -257,16 +266,16 @@ class FaqController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            Log::error('FAQ destroy failed', ['faq_id' => $id, 'error' => $e->getMessage()]);
             // A4: Database Failure
             return response()->json([
                 'message' => 'Unable to process FAQ request',
-                'error'   => $e->getMessage(),
             ], 500);
         }
     }
 
     // Get FAQ categories list
-    // GET /api/faq/categories
+    // GET /api/faq-categories
     public function categories()
     {
         $categories = Faq::where('status', 'published')

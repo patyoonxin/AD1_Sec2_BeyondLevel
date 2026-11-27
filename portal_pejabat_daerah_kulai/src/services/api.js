@@ -426,7 +426,10 @@ export const faqAPI = {
   adminGetAllFAQs: async () => {
     const token = localStorage.getItem("authToken");
     const response = await fetch(`http://127.0.0.1:8000/api/admin/faq`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+      },
     });
     const data = await response.json();
     return { data: data.data || [] };
@@ -439,6 +442,7 @@ export const faqAPI = {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        Accept: "application/json",
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(faqData),
@@ -455,6 +459,7 @@ export const faqAPI = {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
+          Accept: "application/json",
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(faqData),
@@ -470,7 +475,10 @@ export const faqAPI = {
       `http://127.0.0.1:8000/api/admin/faq/${faqId}`,
       {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
       },
     );
     return response.json();

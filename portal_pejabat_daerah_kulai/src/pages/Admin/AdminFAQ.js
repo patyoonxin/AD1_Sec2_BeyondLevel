@@ -89,6 +89,7 @@ function FAQModal({ faq, onClose, onSave }) {
         method,
         headers: {
           "Content-Type": "application/json",
+          Accept: "application/json",
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(form),
@@ -396,7 +397,10 @@ function AdminFAQ() {
     try {
       const token = localStorage.getItem("authToken");
       const res = await fetch(`${API}/admin/faq`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
       });
       const data = await res.json();
 
@@ -429,7 +433,10 @@ function AdminFAQ() {
       const token = localStorage.getItem("authToken");
       const res = await fetch(`${API}/admin/faq/${deleteFaq.faq_id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
       });
       if (!res.ok) throw new Error("Unable to process FAQ request");
       setDeleteFaq(null);

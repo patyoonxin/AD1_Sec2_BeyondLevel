@@ -20,35 +20,25 @@
 
     //Faq routes
 
-    // UC029: View FAQ List
+    // UC029: View FAQ List (public)
     Route::get('/faq', [FaqController::class, 'index']);
-    
-    // UC031: Search FAQ
-    Route::get('/faq/search', [FaqController::class, 'search']);
-    
-    // UC030: View FAQ Details
-    Route::get('/faq/{id}', [FaqController::class, 'show']);
-    
-    // FAQ categories
+
+    // UC031: Search FAQ (public, rate-limited)
+    Route::middleware('throttle:60,1')->get('/faq/search', [FaqController::class, 'search']);
+
+    // UC030: View FAQ Details (public, published only)
+    Route::get('/faq/{id}', [FaqController::class, 'show'])->whereNumber('id');
+
+    // FAQ categories (public)
     Route::get('/faq-categories', [FaqController::class, 'categories']);
-    
-    // UC032: Admin FAQ Management
-    Route::prefix('admin')->group(function () {
+
+    // UC032: Admin FAQ Management (authenticated + admin role required)
+    Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {
         Route::get('/faq',          [FaqController::class, 'adminIndex']);
         Route::post('/faq',         [FaqController::class, 'store']);
-        Route::put('/faq/{id}',     [FaqController::class, 'update']);
-        Route::delete('/faq/{id}',  [FaqController::class, 'destroy']);
+        Route::put('/faq/{id}',     [FaqController::class, 'update'])->whereNumber('id');
+        Route::delete('/faq/{id}',  [FaqController::class, 'destroy'])->whereNumber('id');
     });
-    
-
-
-
-    //Faq routes
-    Route::get('/faq', [FaqController::class, 'index']);
-    Route::get('/faq/{id}', [FaqController::class, 'show']);
-    Route::post('/faq', [FaqController::class, 'store']);
-    Route::put('/faq/{id}', [FaqController::class, 'update']);
-    Route::delete('/faq/{id}', [FaqController::class, 'destroy']);
 
     //Chatbot route
     Route::post('/chat', [ChatbotController::class, 'chat']);
