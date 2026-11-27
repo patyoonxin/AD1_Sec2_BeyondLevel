@@ -55,6 +55,15 @@ const STATUS_COLORS = {
   Rejected: "#e24b4a",
 };
 
+function getAuthHeaders(extra = {}) {
+  const token = localStorage.getItem("authToken");
+  return {
+    Accept: "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...extra,
+  };
+}
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function formatDate(ts) {
   if (!ts) return "—";
@@ -1033,7 +1042,7 @@ function AdminAnalytics() {
       // UC027: use dedicated analytics endpoint
       const res = await fetch(
         `${API_BASE}/admin/analytics/generate?type=monthly`,
-        { headers: { Accept: "application/json" } },
+        { headers: getAuthHeaders() },
       );
       const data = await res.json();
       if (!res.ok) throw new Error(data?.message || "Gagal memuat data");
@@ -1154,7 +1163,7 @@ function AdminAnalytics() {
     if (card.id === "chatbot" || card.id === "full") {
       try {
         const res = await fetch(`${API_BASE}/admin/chatbot/analyze`, {
-          headers: { Accept: "application/json" },
+          headers: getAuthHeaders(),
         });
         const data = await res.json();
         setChatbotData(data);

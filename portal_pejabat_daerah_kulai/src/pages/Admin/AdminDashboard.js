@@ -48,12 +48,17 @@ function AdminDashboard() {
     setLoading(true);
     setError("");
     try {
+      const token = localStorage.getItem("authToken");
+      const authHeaders = {
+        Accept: "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      };
       const [compRes, chatRes] = await Promise.allSettled([
         fetch(`${API_BASE}/admin/analytics/generate?type=monthly`, {
-          headers: { Accept: "application/json" },
+          headers: authHeaders,
         }),
         fetch(`${API_BASE}/conversations`, {
-          headers: { Accept: "application/json" },
+          headers: authHeaders,
         }),
       ]);
 
