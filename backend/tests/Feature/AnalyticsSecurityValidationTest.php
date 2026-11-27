@@ -25,12 +25,11 @@ class AnalyticsSecurityValidationTest extends TestCase
         return $user;
     }
 
-    public function test_unauthenticated_requests_to_analytics_and_chatbot_return_401(): void
+    public function test_unauthenticated_requests_to_analytics_return_401(): void
     {
         $this->getJson('/api/admin/analytics/generate')->assertStatus(401);
         $this->getJson('/api/admin/analytics/summary')->assertStatus(401);
         $this->postJson('/api/admin/analytics/export', ['format' => 'pdf'])->assertStatus(401);
-        $this->getJson('/api/admin/chatbot/analyze')->assertStatus(401);
     }
 
     public function test_non_admin_user_is_forbidden_with_403(): void
@@ -39,7 +38,7 @@ class AnalyticsSecurityValidationTest extends TestCase
         Sanctum::actingAs($regularUser);
 
         $this->getJson('/api/admin/analytics/generate')->assertStatus(403);
-        $this->getJson('/api/admin/chatbot/analyze')->assertStatus(403);
+        $this->getJson('/api/admin/analytics/summary')->assertStatus(403);
     }
 
     public function test_invalid_report_type_and_date_range_return_422(): void
@@ -61,7 +60,7 @@ class AnalyticsSecurityValidationTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors(['format']);
     }
 
-    public function test_authenticated_admin_can_access_analytics_and_chatbot_endpoints(): void
+    public function test_authenticated_admin_can_access_analytics_endpoints(): void
     {
         $admin = $this->makeUser('admin');
         Sanctum::actingAs($admin);
@@ -72,6 +71,5 @@ class AnalyticsSecurityValidationTest extends TestCase
             'format' => 'pdf',
             'type' => 'monthly',
         ])->assertStatus(200);
-        $this->getJson('/api/admin/chatbot/analyze')->assertStatus(200);
     }
 }

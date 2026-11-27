@@ -151,15 +151,6 @@ function AdminChatbot() {
   // Expandable category rows
   const [expandedCategory, setExpandedCategory] = useState(null);
 
-  const getAuthHeaders = (extra = {}) => {
-    const token = localStorage.getItem("authToken");
-    return {
-      Accept: "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...extra,
-    };
-  };
-
   // Generate FAQ state
   // ── UC022: Fetch from DB ──────────────────────────────────────────────────
   const fetchAnalytics = useCallback(async () => {
@@ -167,7 +158,7 @@ function AdminChatbot() {
     setError("");
     try {
       const res = await fetch(`${API_BASE}/admin/chatbot/analyze`, {
-        headers: getAuthHeaders(),
+        headers: { Accept: "application/json" },
       });
       if (!res.ok) throw new Error("Failed to load data. Please try again.");
       setData(await res.json());
@@ -185,7 +176,7 @@ function AdminChatbot() {
     setInterpRan(true);
     try {
       const res = await fetch(`${API_BASE}/admin/chatbot/interpret`, {
-        headers: getAuthHeaders(),
+        headers: { Accept: "application/json" },
       });
       if (!res.ok) throw new Error("AI service is currently unavailable.");
       const json = await res.json();
@@ -204,7 +195,7 @@ function AdminChatbot() {
     setCatRan(true);
     try {
       const res = await fetch(`${API_BASE}/admin/chatbot/categorize`, {
-        headers: getAuthHeaders(),
+        headers: { Accept: "application/json" },
       });
       if (!res.ok) throw new Error("Categorization failed. Please try again.");
       const json = await res.json();
@@ -244,7 +235,10 @@ function AdminChatbot() {
     try {
       const res = await fetch(`${API_BASE}/admin/chatbot/generate-faq`, {
         method: "POST",
-        headers: getAuthHeaders({ "Content-Type": "application/json" }),
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
       });
       const json = await res.json();
       if (!res.ok || !json.success)
@@ -279,7 +273,10 @@ function AdminChatbot() {
     try {
       const res = await fetch(`${API_BASE}/admin/chatbot/save-faq`, {
         method: "POST",
-        headers: getAuthHeaders({ "Content-Type": "application/json" }),
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ selected }),
       });
       const json = await res.json();
